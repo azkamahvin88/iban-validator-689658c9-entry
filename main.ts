@@ -21,9 +21,11 @@
 //   input (many near-empty lines) would overflow the initial capacity.
 //
 // Final check per line: length 15..34, no illegal byte, and
-// ((r * 27) + head) % 97 === 1, where 27 = 1000000 % 97 is the factor
-// the body remainder picks up when the four head characters
-// (letter, letter, digit, digit) are folded after it.
+// (fin[rem] + head) % 97 === 1, where fin[r*37] = (r * 27) % 97 and
+// 27 = 1000000 % 97 is the factor the body remainder picks up when the
+// four head characters (letter, letter, digit, digit) are folded after
+// it. Indexing fin by the scaled remainder rem = r*37 directly avoids
+// a division (rem / 37) on every line that reaches the final check.
 
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 
@@ -46,6 +48,9 @@ for (let r = 0; r < 97; r++) {
   }
   T[base + 36] = base;
 }
+
+const fin = new Uint8Array(97 * 37);
+for (let r = 0; r < 97; r++) fin[r * 37] = (r * 27) % 97;
 
 function run(src) {
   const n = src.length;
@@ -155,7 +160,7 @@ function run(src) {
 
     let valid = false;
     if (!bad && pos >= 15 && pos <= 34) {
-      valid = (((rem / 37) * 27 + head) % 97) === 1;
+      valid = ((fin[rem] + head) % 97) === 1;
     }
     emit(c0, c1, valid);
   }
